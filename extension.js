@@ -1,60 +1,67 @@
-const Main = imports.ui.main;
-const GLib = imports.gi.GLib;
+import GLib from 'gi://GLib';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { format } from './formatter.js';
 
-const ExtensionUtils = imports.misc.extensionUtils;
-const Me = ExtensionUtils.getCurrentExtension();
-const Convenience = Me.imports.convenience;
-const Format = Me.imports.formatter;
+export default class ClockOverrideExtension extends Extension {
+    enable() {
+        this._settings = this.getSettings();
+        this._label = null;
+        this._signalHandlerID = 0;
+        this._lastText = "";
 
-var settings;
+        const sA = Main.panel.statusArea;
+        const dateMenu = sA ? sA.dateMenu : null;
+        this._label = this._findClockLabel(dateMenu);
 
-function init() {
-    settings = Convenience.getSettings();
-}
+        if (!this._label) {
+            log("clock-override: Could not find clock label; aborting.");
+            return;
+        }
 
-function overrider(lbl) {
-    var FORMAT = settings.get_string("override-string");
-    var now = GLib.DateTime.new_now_local();
-
-    var desired = Format.format(FORMAT, now);
-
-    var t = lbl.get_text();
-    if (t != desired) {
-        last = t;
-        lbl.set_text(desired);
-    }
-}
-
-var lbl, signalHandlerID, last = "";
-
-function enable() {
-    var sA = Main.panel._statusArea;
-    if (!sA) { sA = Main.panel.statusArea; }
-
-    if (!sA || !sA.dateMenu || !sA.dateMenu.actor) {
-        print("Looks like Shell has changed where things live again; aborting.");
-        return;
+        this._signalHandlerID = this._label.connect("notify::text", () => this._overrider());
+        this._lastText = this._label.get_text();
+        this._overrider();
     }
 
-    sA.dateMenu.actor.first_child.get_children().forEach(function(w) {
-        // assume that the text label is the first StLabel we find.
-        // This is dodgy behaviour but there's no reliable way to
-        // work out which it is.
-        w.set_style("text-align: center;");
-        if (w.get_text && !lbl) { lbl = w; }
-    });
-    if (!lbl) {
-        print("Looks like Shell has changed where things live again; aborting.");
-        return;
+    disable() {
+        if (this._label && this._signalHandlerID) {
+            this._label.disconnect(this._signalHandlerID);
+            this._signalHandlerID = 0;
+            if (this._lastText !== undefined) {
+                this._label.set_text(this._lastText);
+            }
+        }
+        this._label = null;
+        this._settings = null;
     }
-    signalHandlerID = lbl.connect("notify::text", overrider);
-    last = lbl.get_text();
-    overrider(lbl);
-}
 
-function disable() {
-    if (lbl && signalHandlerID) {
-        lbl.disconnect(signalHandlerID);
-        lbl.set_text(last);
+    _overrider() {
+        if (!this._label || !this._settings) return;
+        const FORMAT = this._settings.get_string("override-string");
+        const now = GLib.DateTime.new_now_local();
+        const desired = format(FORMAT, now);
+
+        const current = this._label.get_text();
+        if (current !== desired) {
+            this._lastText = current;
+            this._label.set_text(desired);
+        }
+    }
+
+    _findClockLabel(root) {
+        if (!root || typeof root.get_children !== 'function') return null;
+        const queue = [root];
+        while (queue.length > 0) {
+            const node = queue.shift();
+            if (!node) continue;
+            if (typeof node.get_text === 'function') {
+                try { node.set_style("text-align: center;"); } catch (e) {}
+                return node;
+            }
+            const children = (typeof node.get_children === 'function') ? node.get_children() : [];
+            for (const ch of children) queue.push(ch);
+        }
+        return null;
     }
 }
