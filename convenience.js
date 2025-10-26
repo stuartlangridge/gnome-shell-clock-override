@@ -28,8 +28,8 @@
 const Gettext = imports.gettext;
 const Gio = imports.gi.Gio;
 
-const Config = imports.misc.config;
-const ExtensionUtils = imports.misc.extensionUtils;
+// Use Me module for GNOME Shell 46 compatibility
+const Me = imports.misc.extensionUtils.getCurrentExtension();
 
 /**
  * initTranslations:
@@ -39,19 +39,14 @@ const ExtensionUtils = imports.misc.extensionUtils;
  * If @domain is not provided, it will be taken from metadata['gettext-domain']
  */
 function initTranslations(domain) {
-    let extension = ExtensionUtils.getCurrentExtension();
+    domain = domain || Me.metadata['gettext-domain'] || 'clock-override';
 
-    domain = domain || extension.metadata['gettext-domain'];
-
-    // check if this extension was built with "make zip-file", and thus
-    // has the locale files in a subfolder
-    // otherwise assume that extension has been installed in the
-    // same prefix as gnome-shell
-    let localeDir = extension.dir.get_child('locale');
+    // Use Me.dir to get the extension directory dynamically
+    let localeDir = Me.dir.get_child('locale');
     if (localeDir.query_exists(null))
         Gettext.bindtextdomain(domain, localeDir.get_path());
     else
-        Gettext.bindtextdomain(domain, Config.LOCALEDIR);
+        Gettext.bindtextdomain(domain, '/usr/share/locale');
 }
 
 /**
@@ -63,18 +58,12 @@ function initTranslations(domain) {
  * metadata['settings-schema'].
  */
 function getSettings(schema) {
-    let extension = ExtensionUtils.getCurrentExtension();
-
-    schema = schema || extension.metadata['settings-schema'];
+    schema = schema || Me.metadata['settings-schema'] || 'org.gnome.shell.extensions.clock-override';
 
     const GioSSS = Gio.SettingsSchemaSource;
 
-    // check if this extension was built with "make zip-file", and thus
-    // has the schema files in a subfolder
-    // otherwise assume that extension has been installed in the
-    // same prefix as gnome-shell (and therefore schemas are available
-    // in the standard folders)
-    let schemaDir = extension.dir.get_child('schemas');
+    // Use Me.dir to get the extension directory dynamically
+    let schemaDir = Me.dir.get_child('schemas');
     let schemaSource;
     if (schemaDir.query_exists(null))
         schemaSource = GioSSS.new_from_directory(schemaDir.get_path(),
@@ -85,9 +74,8 @@ function getSettings(schema) {
 
     let schemaObj = schemaSource.lookup(schema, true);
     if (!schemaObj)
-        throw new Error('Schema ' + schema + ' could not be found for extension '
-                        + extension.metadata.uuid + '. Please check your installation.');
+        throw new Error('Schema ' + schema + ' could not be found for extension ' + Me.metadata.uuid + '. Please check your installation.');
 
     return new Gio.Settings({ settings_schema: schemaObj });
 }
-								  
+

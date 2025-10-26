@@ -1,6 +1,6 @@
-const GLib = imports.gi.GLib;
+import GLib from 'gi://GLib';
 
-var fromCodePoint = function() {
+const fromCodePoint = function() {
     var MAX_SIZE = 0x4000;
     var codeUnits = [];
     var highSurrogate;
@@ -106,7 +106,7 @@ function formatCustom(FORMAT, desired, now) {
     if (FORMAT.indexOf("%;") < 0) {
         return desired;
     }
-    
+
     desired = formatVulgarFraction(FORMAT, desired, now);
     desired = formatClockFace(FORMAT, desired, now);
     return formatBeatTime(FORMAT, desired, now);
@@ -116,15 +116,15 @@ function formatUsingGlib(desired, now) {
     if (desired.indexOf("%") < 0) {
         return desired;
     }
-    
+
     return now.format(desired);
 }
 
-function format(FORMAT, now) {
+export function format(FORMAT, now) {
     var desired = FORMAT;
 
     desired = formatCustom(FORMAT, desired, now);
     desired = formatUsingGlib(desired, now);
 
     return desired;
-};
+}

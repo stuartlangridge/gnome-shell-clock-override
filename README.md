@@ -1,4 +1,41 @@
+
 # gnome-shell-clock-override
+
+Override the GNOME Shell clock with a new time format or text of your choice. Works with new versions of Shell such as 40.0-46.0+.
+
+Managing GNOME Shell extensions:
+
+```
+sudo apt install gnome-shell-extension-manager
+```
+
+Build dependencies:
+
+```
+sudo apt install gettext texinfo
+```
+
+(optional) Customizing locale (example):
+
+```
+sudo apt install language-pack-ru language-pack-ru-base
+sudo update-locale LC_TIME=ru_RU.UTF-8
+# logout and login then
+```
+
+Build:
+
+```
+make install
+
+# Check it
+ls -lth ~/.local/share/gnome-shell/extensions/ | grep 'clock-override'
+
+# Alt + F2, "r", then run "extension-manager"
+```
+
+## Original description (3.18)
+
 Override the Gnome Shell clock with a new time format or text of your choice. Works with new versions of Shell such as 3.18. 
 
 [![Get GNOME Extension](assets/get-gnome-extension.png)](https://extensions.gnome.org/extension/1206/clock-override/)
@@ -15,7 +52,6 @@ For techies, we use the [`GLib GDateTime` codes](https://docs.gtk.org/glib/metho
  * `%n`, line breaks
 
 Note that we still try to honour Gnome Shell's clock settings. So if you expect your clock to show seconds (or to update once a second, rather than once a minute) then you'll need to have turned on "show seconds" in Gnome Tweak Tool (under Top Bar) (or [the terminal way](https://askubuntu.com/questions/39412/how-to-show-seconds-on-the-clock-in-gnome-3)).
-
 
 ## Building from GitHub
 
